@@ -41,24 +41,65 @@ pipeline {
                 sh 'mvn clean install -U -DskipTests -Dmaven.repo.local=~/.m2/repository checkstyle:checkstyle'
             }
         } 
-        stage('CODE ANALYSIS with SONARQUBE') {
-          
-		  environment {
-             scannerHome = tool "${SONARSCANNER}"
-          }
-                    steps {
-            withSonarQubeEnv("${SONARSERVER}") {
-               sh '''${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=vprofile \
-                   -Dsonar.projectName=vprofile-repo \
-                   -Dsonar.projectVersion=1.0 \
-                   -Dsonar.sources=src/ \
-                   -Dsonar.java.binaries=target/test-classes/com/visualpathit/account/controllerTest/ \
-                   -Dsonar.junit.reportsPath=target/surefire-reports/ \
-                   -Dsonar.jacoco.reportsPath=target/jacoco.exec \
-                   -Dsonar.java.checkstyle.reportPaths=target/checkstyle-result.xml'''
+
+
+stage('CODE ANALYSIS with SONARQUBE') {
+    steps {
+        script {
+            def jdk21Home = tool name: 'JDK21',
+                type: 'hudson.model.JDK'
+
+            def scannerHome = tool 'sonarscanner'
+
+            withSonarQubeEnv('sonarqube') {
+                withEnv([
+                    "JAVA_HOME=${jdk21Home}",
+                    "PATH+JAVA=${jdk21Home}/bin"
+                ]) {
+                    sh '''
+                        java -version
+
+                        ${scannerHome}/bin/sonar-scanner \
+                        -Dsonar.projectKey=vprofile \
+                        -Dsonar.projectName=vprofile-repo \
+                        -Dsonar.projectVersion=1.0 \
+                        -Dsonar.sources=src/ \
+                        -Dsonar.java.binaries=target/classes \
+                        -Dsonar.junit.reportsPath=target/surefire-reports/ \
+                        -Dsonar.jacoco.reportsPath=target/jacoco.exec \
+                        -Dsonar.java.checkstyle.reportPaths=target/checkstyle-result.xml
+                    '''
+                }
             }
-          }
+        }
     }
+}
+
+
+
+
+#        stage('CODE ANALYSIS with SONARQUBE') {
+ #         
+#		  environment {
+ #            scannerHome = tool "${SONARSCANNER}"
+  #        }
+   #                 steps {
+    #        withSonarQubeEnv("${SONARSERVER}") {
+     #          sh '''${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=vprofile \
+      #             -Dsonar.projectName=vprofile-repo \
+       #            -Dsonar.projectVersion=1.0 \
+       #            -Dsonar.sources=src/ \
+        #           -Dsonar.java.binaries=target/test-classes/com/visualpathit/account/controllerTest/ \
+         #          -Dsonar.junit.reportsPath=target/surefire-reports/ \
+          #         -Dsonar.jacoco.reportsPath=target/jacoco.exec \
+           #        -Dsonar.java.checkstyle.reportPaths=target/checkstyle-result.xml'''
+            #}
+          #}
+    #    }
+
+
+
+
         stage ('Quality Gate') {
             steps {
                 timeout(time: 1, unit: 'HOURS') {
